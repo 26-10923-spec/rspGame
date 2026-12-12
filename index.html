@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>아두이노 R4 가위바위보 게임</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <style>
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      text-align: center;
+      background-color: #f4f6f9;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #connect-btn { background-color: #007bff; color: white; }
+    #start-cam-btn { background-color: #28a745; color: white; }
+    #play-btn { background-color: #ff5722; color: white; font-size: 20px; padding: 15px 30px; }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    #webcam-container { margin: 20px auto; }
+    canvas { border-radius: 10px; border: 3px solid #333; }
+    #status { font-size: 18px; color: #555; margin: 10px 0; }
+    #result-box {
+      font-size: 26px;
+      font-weight: bold;
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      background-color: #eef2f7;
+      min-height: 40px;
+    }
+    #label-container { margin-top: 15px; font-size: 15px; color: #333; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>✊✌️🖐️ 아두이노 가위바위보</h1>
+  
+  <div>
+    <button id="start-cam-btn" onclick="initCamera()">1. 웹캠 & 모델 시작</button>
+    <button id="connect-btn" onclick="connectArduino()">2. 아두이노 연결</button>
+  </div>
+  
+  <div id="status">먼저 웹캠을 시작하고 아두이노를 연결해 주세요.</div>
+  <div id="webcam-container"></div>
+  <div id="label-container"></div>
+
+  <div style="margin-top: 20px;">
+    <button id="play-btn" onclick="startGame()" disabled>🎮 가위바위보 대결 시작!</button>
+  </div>
+
+  <div id="result-box">대기 중...</div>
+</div>
+
+<script>
+  const MODEL_URL = "https://teachablemachine.withgoogle.com/models/zh862t5PG/";
+  let model, webcam, labelContainer, maxPredictions;
+  let currentPrediction = "없음";
+  
+  // Web Serial 관련 변수
+  let port, writer, reader;
+  let isCameraReady = false;
+  let isArduinoReady = false;
+
+  // 1. 티처블 머신 모델 및 웹캠 초기화
+  async function initCamera() {
+    document.getElementById("status").innerText = "모델을 불러오는 중...";
+    const modelURL = MODEL_URL + "model.json";
+    const metadataURL = MODEL_URL + "metadata.json";
+
+    model = await tmImage.load(modelURL, metadataURL);
+    maxPredictions = model.getTotalClasses();
+
+    webcam = new tmImage.Webcam(300, 300, true
